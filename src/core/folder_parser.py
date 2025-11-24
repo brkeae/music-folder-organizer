@@ -31,6 +31,30 @@ class FolderParser:
 
         return None
 
+    def _remove_year_from_text(self, text: str, year: str) -> str:
+        """
+        Remove o ano de uma string, incluindo parênteses ou colchetes ao redor.
+
+        Args:
+            text: Texto do qual remover o ano
+            year: Ano a ser removido
+
+        Returns:
+            Texto sem o ano
+        """
+        # Padrões para remover ano com parênteses, colchetes ou sozinho
+        patterns = [
+            rf'\s*\({year}\)',  # Remove (ano)
+            rf'\s*\[{year}\]',  # Remove [ano]
+            rf'\s*{year}',      # Remove ano sozinho
+        ]
+
+        result = text
+        for pattern in patterns:
+            result = re.sub(pattern, '', result)
+
+        return result.strip()
+
     def parse(self, folder_name: str) -> Tuple[str, Optional[str], str]:
         """
         Analisa o nome da pasta e extrai artista, ano e álbum.
@@ -61,6 +85,12 @@ class FolderParser:
         # Remove partes que contém apenas o ano
         if year:
             parts = [p for p in parts if p != year and not (p.isdigit() and p == year)]
+
+            # Remove o ano de cada parte (para casos como "álbum (ano)")
+            parts = [self._remove_year_from_text(p, year) for p in parts]
+
+            # Remove partes vazias após a remoção do ano
+            parts = [p for p in parts if p.strip()]
 
         # Identifica artista e álbum baseado na quantidade de partes
         if len(parts) >= 2:
